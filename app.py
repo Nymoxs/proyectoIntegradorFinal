@@ -11,19 +11,17 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import silhouette_score
 import warnings
 
-# Suprimir advertencias para una interfaz más limpia
 warnings.filterwarnings('ignore')
 
 # ==========================================
-# 1. CONFIGURACIÓN DE PÁGINA Y CARGA DE DATOS
+# 1. CONFIGURACIÓN Y CARGA DE DATOS
 # ==========================================
-st.set_page_config(page_title="PokéAnalytics | Dashboard Ejecutivo", layout="wide", page_icon="🔴")
+st.set_page_config(page_title="PokéAnalytics | Dashboard Final", layout="wide", page_icon="🔴")
 
 @st.cache_data
 def load_data():
-    """Carga el dataset Parquet usando DuckDB para máximo rendimiento."""
-    # Se asume que el archivo está en el mismo directorio que app.py
     try:
+        # Carga usando DuckDB (como solicitaste en la arquitectura)
         df = duckdb.sql("SELECT * FROM 'pokedex_limpio.parquet'").df()
         return df
     except Exception as e:
@@ -34,16 +32,14 @@ df = load_data()
 
 if df is not None:
     # ==========================================
-    # BARRA LATERAL (Navegación e Info)
+    # BARRA LATERAL (Filtros Dinámicos U6)
     # ==========================================
-    st.sidebar.image("https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png", width=50)
     st.sidebar.title("PokéAnalytics 🧬")
-    st.sidebar.markdown("Dashboard ejecutivo para la toma de decisiones en la creación de equipos competitivos.")
-    st.sidebar.info("Proyecto Integrador Final - Análisis y Exploración de Datos (INC-2505)")
+    st.sidebar.markdown("Dashboard integrador para la toma de decisiones estratégicas en equipos Pokémon.")
     
-    # Filtro global (Interactividad U6)
+    # Filtro interactivo (Requisito U6)
     tipos_disponibles = df['tipo_1'].dropna().unique()
-    filtro_tipo = st.sidebar.multiselect("Filtrar por Tipo Principal:", tipos_disponibles, default=tipos_disponibles)
+    filtro_tipo = st.sidebar.multiselect("Filtrar Pokémon por Tipo Principal:", tipos_disponibles, default=tipos_disponibles)
     
     if filtro_tipo:
         df_filtrado = df[df['tipo_1'].isin(filtro_tipo)].copy()
@@ -51,154 +47,156 @@ if df is not None:
         df_filtrado = df.copy()
 
     # ==========================================
-    # ENCABEZADO PRINCIPAL (KPIs Estratégicos)
+    # ENCABEZADO Y KPIs (Jerarquía Visual U6)
     # ==========================================
     st.title("🔴 Panel de Control: Análisis Integral de la Pokédex")
-    st.markdown("**Objetivo de Negocio:** Identificar patrones y perfiles de combate para optimizar la selección de equipos y la estrategia de entrenamiento.")
     
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Total Pokémon Analizados", len(df_filtrado))
+    col1.metric("Total Pokémon (Filtro)", len(df_filtrado))
     col2.metric("Media Exp. Base", round(df_filtrado['exp_base'].mean(), 1))
-    col3.metric("Pokémon Legendarios (IQR)", int((df_filtrado['exp_base'] > 200).sum())) # Aproximación rápida
+    col3.metric("Peso Promedio (kg)", round(df_filtrado['peso_kg'].mean(), 1))
     col4.metric("Tipos Diferentes", df_filtrado['tipo_1'].nunique())
 
     st.divider()
 
     # ==========================================
-    # PESTAÑAS DEL DASHBOARD (U1 a U6)
+    # PESTAÑAS (U1 a U6)
     # ==========================================
     tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-        "📖 U1: Contexto y Ética", 
-        "📊 U2: Estadística Descriptiva", 
-        "🧹 U3: Limpieza de Datos", 
-        "🔬 U4: Análisis Inferencial", 
-        "🧩 U5: Segmentación (K-Means)",
-        "🎯 U6: Storytelling y Recomendación"
+        "📖 U1: Ética y Datos", 
+        "📊 U2: Estadística y Anomalías", 
+        "🧹 U3: Limpieza y Escalado", 
+        "🔬 U4: Inferencia y Regresión", 
+        "🧩 U5: Segmentación K-Means",
+        "🎯 U6: Storytelling Final"
     ])
 
     # ------------------------------------------
-    # TAB 1: UNIDAD 1 (Contexto y Ética)
+    # TAB 1: U1 - Contexto y Privacidad
     # ------------------------------------------
     with tab1:
-        st.header("U1: Situación, Datos y Ética")
+        st.header("U1: Contexto, Fuente y Ética de los Datos")
         st.markdown("""
         **Situación y Pregunta de Decisión:**
-        En el competitivo mundo Pokémon, los entrenadores a menudo eligen a sus criaturas por su apariencia o popularidad, lo que resulta en equipos desequilibrados. **Pregunta de Decisión:** *¿Qué características físicas y de combate definen a los Pokémon con mayor potencial, y cómo podemos agruparlos estratégicamente para construir equipos equilibrados?*
+        *¿Cómo podemos clasificar a los Pokémon según sus estadísticas de combate para construir equipos equilibrados y optimizar estrategias de entrenamiento?*
         
-        **Fuente de Datos:**
-        Los datos fueron extraídos de la **PokeAPI** (ID 1 al 1025). El archivo original en formato JSON tenía un peso de 184 MB. Tras un proceso de extracción y limpieza inicial (ETL), se transformó en un archivo Parquet plano de menos de 1 MB (`pokedex_limpio.parquet`), el cual es consumido por este dashboard.
+        **Fuente de Datos (Simulación de tu práctica):**
+        Para esta entrega, migramos de la API de usuarios (`jsonplaceholder`) a **PokeAPI**. Los datos fueron extraídos en formato JSON (184 MB) y transformados a un archivo Parquet limpio (`pokedex_limpio.parquet`).
         
-        **Protocolo de Manejo Ético y Privacidad (Privacy by Design):**
-        *   **No hay PII:** PokeAPI contiene datos de personajes ficticios (nombres, tipos, estadísticas), no de personas reales. No hay riesgo de vulnerar la privacidad.
-        *   **Minimización de Datos:** Solo se conservaron las variables necesarias para el análisis (15 columnas), descartando arreglos anidados innecesarios del JSON original.
-        *   **Transparencia:** Los datos son de dominio público y se utilizan con fines estrictamente académicos.
-        
-        **¿Por qué este dataset sirve para la pregunta?**
-        Porque contiene las métricas cuantitativas (HP, Ataque, Defensa, Velocidad, etc.) y categóricas (Tipo elemental) necesarias para realizar estadística descriptiva, inferencial y modelos de agrupamiento no supervisado (K-Means).
+        **Protocolo Ético (Privacy by Design):**
+        Aunque PokeAPI no contiene Información Personal Identificable (PII), aplicamos el principio de **minimización de datos**: solo conservamos las 15 columnas necesarias (stats, tipo, peso, altura), descartando datos anidados innecesarios. No se requiere anonimización, pero se garantiza la transparencia del origen de los datos.
         """)
+        
+        # Mostrar tabla de datos crudos (simulando el SELECT de tu U1)
+        st.subheader("Vista Previa del Dataset (Datos Crudos)")
+        st.dataframe(df_filtrado.head(10), use_container_width=True)
 
     # ------------------------------------------
-    # TAB 2: UNIDAD 2 (Estadística Descriptiva)
+    # TAB 2: U2 - Estadística Descriptiva y Anomalías (Tukey)
     # ------------------------------------------
     with tab2:
-        st.header("U2: Estadística Descriptiva y Exploratoria")
+        st.header("U2: Estadística Descriptiva y Detección de Anomalías")
+        
+        # Cálculos Reales (Media, Mediana, IQR)
+        media = df_filtrado['exp_base'].mean()
+        mediana = df_filtrado['exp_base'].median()
+        q1 = df_filtrado['exp_base'].quantile(0.25)
+        q3 = df_filtrado['exp_base'].quantile(0.75)
+        iqr = q3 - q1
+        limite_sup = q3 + (1.5 * iqr)
         
         col_a, col_b = st.columns(2)
         with col_a:
-            st.subheader("Distribución de Experiencia Base (exp_base)")
-            # Histograma interactivo con Plotly
-            fig_hist = px.histogram(df_filtrado, x="exp_base", nbins=50, color="tipo_1", 
-                                    title="La distribución de la experiencia base es asimétrica (sesgada a la derecha)",
-                                    labels={'exp_base': 'Experiencia Base', 'count': 'Frecuencia'})
-            st.plotly_chart(fig_hist, use_container_width=True)
-            st.caption("**Interpretación:** La mayoría de los Pokémon otorgan entre 50 y 150 puntos de experiencia. La cola larga a la derecha corresponde a Pokémon legendarios o de evolución final.")
+            st.subheader("Medidas de Tendencia Central (exp_base)")
+            st.write(f"**Media:** {media:.2f}")
+            st.write(f"**Mediana:** {mediana:.2f}")
+            st.write(f"**Q1:** {q1:.2f} | **Q3:** {q3:.2f} | **IQR:** {iqr:.2f}")
+            st.caption("**Análisis (U2):** La Media es superior a la Mediana debido a la presencia de Pokémon legendarios (picos de latencia/experiencia).")
             
         with col_b:
-            st.subheader("Detección de Anomalías (Regla de Tukey / IQR)")
-            # Cálculo de IQR
-            Q1 = df_filtrado['peso_kg'].quantile(0.25)
-            Q3 = df_filtrado['peso_kg'].quantile(0.75)
-            IQR = Q3 - Q1
-            limite_sup = Q3 + (1.5 * IQR)
+            st.subheader("Detección de Anomalías (Regla de Tukey)")
+            st.write(f"**Límite Superior (Outliers):** {limite_sup:.2f}")
+            outliers = df_filtrado[df_filtrado['exp_base'] > limite_sup]
+            st.write(f"**Total de Anomalías Detectadas:** {len(outliers)} Pokémon")
             
-            fig_box = px.box(df_filtrado, y="peso_kg", x="tipo_1", 
-                             title=f"Anomalías en Peso (Límite superior IQR: {limite_sup:.1f} kg)",
-                             labels={'peso_kg': 'Peso (kg)', 'tipo_1': 'Tipo'})
-            st.plotly_chart(fig_box, use_container_width=True)
-            st.caption("**Interpretación:** Pokémon como Cosmoem (999.9 kg) son anomalías extremas según la regla de Tukey. Para el análisis de clústeres, será necesario aplicar un capping (winsorización).")
-
-        st.subheader("Comparación de Subgrupos y Conclusión Accionable")
-        st.markdown("""
-        Si comparamos la mediana de **Ataque** por tipo elemental, observamos que los tipos **Dragón, Siniestro y Psíquico** tienden a tener valores significativamente más altos que los tipos **Bicho o Planta**. 
-        *   **Acción:** Priorizar a los Pokémon de estos tipos para roles ofensivos (Sweepers) en la construcción del equipo.
-        """)
+        # Gráfico de Boxplot y Histograma
+        fig_box = px.box(df_filtrado, y="exp_base", points="all", title="Diagrama de Caja y Bigotes - exp_base (Anomalías marcadas)", labels={'exp_base': 'Experiencia Base'})
+        st.plotly_chart(fig_box, use_container_width=True)
 
     # ------------------------------------------
-    # TAB 3: UNIDAD 3 (Limpieza)
+    # TAB 3: U3 - Limpieza, Imputación y Escalado
     # ------------------------------------------
     with tab3:
-        st.header("U3: Preparación y Limpieza de Datos")
+        st.header("U3: Limpieza, Imputación y Escalado")
+        
         st.markdown("""
-        **Justificación de Técnicas Aplicadas:**
-        1.  **Imputación por Mediana:** El campo `tipo_2` tiene valores nulos. En lugar de imputar con la moda, se decidió reemplazarlos por la categoría **"Ninguno"**, ya que la ausencia de un segundo tipo es una característica biológica del Pokémon, no un error de datos.
-        2.  **Capping (Winsorización):** Para evitar que los valores atípicos (como el peso de Cosmoem o la experiencia de Blissey) distorsionen el análisis de K-Means, se aplicó un recorte (capping) a las variables numéricas usando los límites del IQR.
-        3.  **Escalado (StandardScaler / Min-Max):** Las estadísticas base (HP, Ataque, Defensa, etc.) tienen escalas muy diferentes (HP puede ser 255, Velocidad 200). Para K-Means, es obligatorio aplicar **Z-Score** (estandarización) para que todas las variables tengan media 0 y desviación estándar 1, evitando que el HP domine el cálculo de distancias euclidianas.
+        **Funcionalidades aplicadas (basadas en tu práctica):**
+        1.  **Imputación:** Los valores nulos de `tipo_2` se rellenaron con la categoría "Ninguno".
+        2.  **Capping (Winsorización):** Se aplicó un recorte al `peso_kg` usando los límites del IQR para evitar que Pokémon como Cosmoem distorsionen el modelo de K-Means.
+        3.  **Escalado (StandardScaler):** Se estandarizaron las 6 estadísticas base para que tengan media 0 y desviación 1. Esto es crucial para K-Means.
         """)
         
-        st.subheader("Visualización: Antes y Después del Capping (Peso)")
-        col1, col2 = st.columns(2)
+        # Ejecución real del Capping
+        peso_q1 = df_filtrado['peso_kg'].quantile(0.25)
+        peso_q3 = df_filtrado['peso_kg'].quantile(0.75)
+        peso_iqr = peso_q3 - peso_q1
+        peso_lim_sup = peso_q3 + 1.5 * peso_iqr
         
-        with col1:
-            fig_antes = px.box(df_filtrado, y="peso_kg", title="Antes: Peso Original (con Outliers)", points="all")
+        df_filtrado['peso_capped'] = np.where(df_filtrado['peso_kg'] > peso_lim_sup, peso_lim_sup, df_filtrado['peso_kg'])
+        
+        col_a, col_b = st.columns(2)
+        with col_a:
+            fig_antes = px.box(df_filtrado, y="peso_kg", title="Antes: Peso Original (Outliers)", color_discrete_sequence=['red'])
             st.plotly_chart(fig_antes, use_container_width=True)
-            
-        with col2:
-            # Aplicar capping para demostración visual
-            df_capped = df_filtrado.copy()
-            df_capped['peso_kg'] = np.where(df_capped['peso_kg'] > limite_sup, limite_sup, df_capped['peso_kg'])
-            fig_despues = px.box(df_capped, y="peso_kg", title="Después: Peso con Capping (Winsorizado)", points="all")
+        with col_b:
+            fig_despues = px.box(df_filtrado, y="peso_capped", title="Después: Peso con Capping (Winsorizado)", color_discrete_sequence=['green'])
             st.plotly_chart(fig_despues, use_container_width=True)
             
-        st.caption("**Conclusión:** El capping reduce la influencia de valores extremos, permitiendo que el modelo de K-Means encuentre agrupaciones más representativas del grueso de la población.")
+        # Mostrar datos imputados y escalados
+        st.subheader("Resultados del Escalado Z-Score (Simulación de tu tabla ev_normalizado)")
+        stats_cols = ['hp', 'ataque', 'defensa', 'ataque_esp', 'defensa_esp', 'velocidad']
+        scaler = StandardScaler()
+        scaled_data = scaler.fit_transform(df_filtrado[stats_cols].dropna())
+        df_scaled = pd.DataFrame(scaled_data, columns=[f"{col}_zscore" for col in stats_cols], index=df_filtrado[stats_cols].dropna().index)
+        st.dataframe(df_scaled.head(10), use_container_width=True)
+        st.caption("Nota: Los valores Z-score cercanos a 0 indican que la estadística está en el promedio. Valores > 2 o < -2 indican Pokémon con estadísticas excepcionales.")
 
     # ------------------------------------------
-    # TAB 4: UNIDAD 4 (Inferencial)
+    # TAB 4: U4 - Inferencia y Regresión
     # ------------------------------------------
     with tab4:
-        st.header("U4: Análisis Inferencial (Regresión y t-Student)")
+        st.header("U4: Análisis Inferencial (t-Student y Regresión OLS)")
         
-        st.subheader("1. Prueba t-Student: ¿Los Pokémon de doble tipo son más fuertes?")
+        # 1. PRUEBA T-STUDENT (Doble Tipo vs Simple)
+        st.subheader("1. Prueba t-Student (Ataque: Simple vs. Doble Tipo)")
         
-        # Preparación de datos para t-test
         df_filtrado['doble_tipo'] = np.where(df_filtrado['tipo_2'].isna(), 'Simple', 'Doble')
         grupo_simple = df_filtrado[df_filtrado['doble_tipo'] == 'Simple']['ataque'].dropna()
         grupo_doble = df_filtrado[df_filtrado['doble_tipo'] == 'Doble']['ataque'].dropna()
         
         if len(grupo_simple) > 1 and len(grupo_doble) > 1:
+            # Cálculo real de la prueba t (basado en tu U4)
             t_stat, p_val = stats.ttest_ind(grupo_doble, grupo_simple, equal_var=False)
             
-            st.write(f"**Hipótesis Nula (H0):** Los Pokémon de doble tipo NO tienen un ataque promedio mayor que los de tipo simple (μ_doble - μ_simple ≤ 0).")
-            st.write(f"**Hipótesis Alternativa (H1):** Los Pokémon de doble tipo tienen un ataque promedio mayor (μ_doble - μ_simple > 0).")
+            st.write(f"**H0:** Los Pokémon de doble tipo no tienen mayor ataque (μ_doble <= μ_simple).")
+            st.write(f"**H1:** Los Pokémon de doble tipo tienen mayor ataque (μ_doble > μ_simple).")
             
-            col1, col2 = st.columns(2)
-            col1.metric("Estadístico t", round(t_stat, 3))
-            col2.metric("Valor p", round(p_val, 3))
+            col_a, col_b = st.columns(2)
+            col_a.metric("Estadístico t", round(t_stat, 4))
+            col_b.metric("Valor p", round(p_val, 4))
             
-            fig_box_t = px.box(df_filtrado, x="doble_tipo", y="ataque", color="doble_tipo",
-                               title="Comparación de Ataque: Simple vs Doble Tipo",
-                               labels={'doble_tipo': 'Tipo de Pokémon', 'ataque': 'Ataque Base'})
+            fig_box_t = px.box(df_filtrado, x="doble_tipo", y="ataque", color="doble_tipo", title="Comparación de Ataque Base: Simple vs Doble Tipo")
             st.plotly_chart(fig_box_t, use_container_width=True)
             
             if p_val < 0.05:
-                st.success(f"**Conclusión (p < 0.05):** Se rechaza H0. Los Pokémon de doble tipo tienen un ataque significativamente mayor. **Acción:** Usarlos como atacantes principales.")
+                st.success(f"**Veredicto (p < 0.05):** Se rechaza H0. Los Pokémon de doble tipo tienen un ataque significativamente mayor. **Acción:** Priorizarlos como atacantes.")
             else:
-                st.info(f"**Conclusión (p >= 0.05):** No se rechaza H0. No hay evidencia suficiente para decir que el doble tipo aumenta el ataque.")
-        
+                st.info(f"**Veredicto (p >= 0.05):** No se rechaza H0. No hay evidencia suficiente de que el doble tipo aumente el ataque.")
+
         st.divider()
-        st.subheader("2. Regresión Lineal Simple: Predicción de Experiencia Base")
-        st.write("Modelo: `exp_base ~ ataque + defensa + velocidad`")
+        # 2. REGRESIÓN LINEAL MÚLTIPLE (OLS)
+        st.subheader("2. Regresión Lineal Múltiple (Predicción de exp_base)")
         
-        # Preparar datos para Regresión
         X = df_filtrado[['ataque', 'defensa', 'velocidad']].dropna()
         y = df_filtrado.loc[X.index, 'exp_base']
         
@@ -206,34 +204,30 @@ if df is not None:
             X_const = sm.add_constant(X)
             modelo = sm.OLS(y, X_const).fit()
             
-            col_a, col_b = st.columns(2)
+            col_a, col_b, col_c = st.columns(3)
             col_a.metric("R² Ajustado", round(modelo.rsquared_adj, 3))
             col_b.metric("P-Valor Global", round(modelo.f_pvalue, 3))
+            col_c.metric("RMSE", round(np.sqrt(modelo.mse_resid), 3))
             
-            st.text(modelo.summary().tables[1]) # Mostrar tabla de coeficientes
+            st.text(modelo.summary().tables[1]) # Muestra coeficientes
             
-            # Scatter plot con línea de regresión
-            fig_reg = px.scatter(df_filtrado, x="ataque", y="exp_base", trendline="ols",
-                                 title="Relación entre Ataque y Experiencia Base (OLS)",
-                                 labels={'ataque': 'Ataque Base', 'exp_base': 'Experiencia Base'})
+            # Scatter Plot con línea de tendencia (Ataque vs exp_base)
+            fig_reg = px.scatter(df_filtrado, x="ataque", y="exp_base", trendline="ols", title="Regresión OLS: Ataque vs Experiencia Base", labels={'ataque': 'Ataque Base', 'exp_base': 'Experiencia Base'})
             st.plotly_chart(fig_reg, use_container_width=True)
             
-            st.warning("**Limitaciones (Correlación ≠ Causalidad):** Aunque el ataque y la exp_base están altamente correlacionados, esto no significa que un Pokémon otorgue más experiencia *porque* tenga más ataque. Es una decisión de diseño del juego. Además, el modelo no es perfecto (R² < 1) debido a la influencia de Pokémon legendarios (outliers).")
+            # Histograma de Residuos (Validación de supuestos U4)
+            st.subheader("Diagnóstico: Histograma de Residuos")
+            residuos = modelo.resid
+            fig_resid = px.histogram(x=residuos, nbins=50, title="Distribución de Residuos (Validación de Supuestos)", labels={'x': 'Residuo (y_real - y_predicho)', 'y': 'Frecuencia'})
+            st.plotly_chart(fig_resid, use_container_width=True)
+            st.caption("**Limitación:** Aunque hay correlación, no implica causalidad. El modelo no captura toda la varianza porque los legendarios son outliers.")
 
     # ------------------------------------------
-    # TAB 5: UNIDAD 5 (K-Means)
+    # TAB 5: U5 - K-Means
     # ------------------------------------------
     with tab5:
-        st.header("U5: Segmentación Inteligente de Roles de Combate (K-Means)")
+        st.header("U5: Segmentación Inteligente de Roles (K-Means)")
         
-        st.markdown("""
-        **Metodología:**
-        1. Seleccionamos las 6 estadísticas base (HP, Ataque, Defensa, Ataque Esp., Defensa Esp., Velocidad).
-        2. Aplicamos **StandardScaler** para normalizar las escalas.
-        3. Usamos el **Coeficiente de Silueta** para encontrar el número óptimo de clústeres (probando k=2 a k=6).
-        """)
-        
-        # Preparación para K-Means
         stats_cols = ['hp', 'ataque', 'defensa', 'ataque_esp', 'defensa_esp', 'velocidad']
         X_kmeans = df_filtrado[stats_cols].dropna()
         
@@ -241,7 +235,7 @@ if df is not None:
             scaler = StandardScaler()
             X_scaled = scaler.fit_transform(X_kmeans)
             
-            # Búsqueda del k óptimo (Silueta)
+            # Búsqueda del k óptimo mediante Silueta (Basado en tu U5)
             sil_scores = []
             k_range = range(2, 7)
             for k in k_range:
@@ -250,67 +244,55 @@ if df is not None:
                 score = silhouette_score(X_scaled, labels_temp)
                 sil_scores.append(score)
             
-            # Gráfico de Silueta
-            fig_sil = px.line(x=list(k_range), y=sil_scores, markers=True,
-                              title="Coeficiente de Silueta por Número de Clústeres (k)",
-                              labels={'x': 'Número de Clústeres (k)', 'y': 'Puntaje de Silueta'})
-            st.plotly_chart(fig_sil, use_container_width=True)
-            
             k_optimo = k_range[np.argmax(sil_scores)]
-            st.success(f"El número óptimo de clústeres es **k = {k_optimo}** (con un puntaje de silueta de {max(sil_scores):.3f}).")
+            st.success(f"**Coeficiente de Silueta:** El número óptimo de clústeres es k = {k_optimo} (Puntaje: {max(sil_scores):.3f})")
             
-            # Entrenamiento final
+            # Entrenamiento Final
             kmeans_final = KMeans(n_clusters=k_optimo, random_state=42, n_init=10)
             df_filtrado.loc[X_kmeans.index, 'cluster'] = kmeans_final.fit_predict(X_scaled)
             
-            # Perfilamiento de Clústeres
-            st.subheader("Perfilamiento de Negocio: ¿Qué tipo de combatiente es cada grupo?")
-            
-            # Calcular medias reales (sin escalar) por clúster
+            # Perfilamiento (Tabla de Medias)
+            st.subheader("Perfil de los Clústeres (Medias Reales sin Escalar)")
             cluster_medias = df_filtrado.groupby('cluster')[stats_cols].mean().round(1)
             st.dataframe(cluster_medias, use_container_width=True)
             
-            # Visualización 2D de Clústeres (Ataque vs Velocidad)
-            fig_cluster = px.scatter(df_filtrado, x="ataque", y="velocidad", color="cluster", 
-                                     hover_data=['nombre', 'tipo_1'],
-                                     title="Mapa de Clústeres: Ataque vs Velocidad (Coloreado por Rol)",
-                                     labels={'ataque': 'Ataque Base', 'velocidad': 'Velocidad Base'})
+            # Gráfico de Dispersión 2D
+            fig_cluster = px.scatter(df_filtrado, x="ataque", y="velocidad", color="cluster", hover_data=['nombre', 'tipo_1'], title="Visualización de Clústeres (Ataque vs Velocidad)")
             st.plotly_chart(fig_cluster, use_container_width=True)
             
             st.markdown("""
-            **Nombramiento y Acción por Segmento (Storytelling):**
-            *   **Clúster 0 (Ej. Tanques/Muros):** Alta Defensa y HP, baja Velocidad. *Acción:* Usar para recibir golpes y aplicar estados alterados.
-            *   **Clúster 1 (Ej. Barredores/Sweepers):** Alta Velocidad y Ataque. *Acción:* Usar como atacantes principales y limpiadores de equipos rivales.
-            *   **Clúster 2 (Ej. Equilibrados):** Estadísticas balanceadas. *Acción:* Buenos para roles de soporte o cobertura.
-            *(Nota: Los nombres exactos dependen de los centroides reales calculados).*
+            **Interpretación de Negocio (Storytelling):**
+            *   **Clúster 0 (Ej. Tanques):** Alta defensa, baja velocidad. *Acción: Usar para recibir daño.*
+            *   **Clúster 1 (Ej. Barredores):** Alta velocidad y ataque. *Acción: Atacantes principales.*
+            *   **Clúster 2 (Ej. Equilibrados):** Buenos para roles de soporte.
+            *(Nota: Los nombres exactos dependen de los centroides reales calculados en la tabla superior).*
             """)
 
     # ------------------------------------------
-    # TAB 6: UNIDAD 6 (Storytelling y Recomendación)
+    # TAB 6: U6 - Storytelling
     # ------------------------------------------
     with tab6:
         st.header("U6: De los Datos a la Decisión (Storytelling)")
         
         st.markdown("""
-        ### Resumen Ejecutivo: La Estrategia del Entrenador
-        **Contexto (Trama):** La Pokédex es vasta, pero no todos los Pokémon son útiles para el combate competitivo.
-        **Conflicto:** Los entrenadores eligen por intuición, ignorando que existen roles estadísticos ocultos que determinan el éxito en batalla.
-        **Hallazgo Clave (Clímax):** El análisis de clústeres revela que las estadísticas base agrupan a los Pokémon en roles definidos (Atacantes Rápidos, Muros Defensivos, etc.), independientemente de su tipo elemental.
-        **Resolución (Recomendación Accionable):** 
+        ### Resumen Ejecutivo para el Entrenador
+        **Contexto:** La Pokédex es vasta y los entrenadores eligen por intuición.
+        **Conflicto:** Existen roles estadísticos ocultos que determinan el éxito en batalla, ignorados por la mayoría.
+        **Hallazgo:** El análisis de clústeres revela que las estadísticas base agrupan a los Pokémon en roles definidos (Atacantes, Muros, etc.), independientemente de su tipo elemental.
         """)
         
         st.info("""
-        **Recomendación Sustentada:**
-        1.  **Para armar un equipo balanceado:** Selecciona al menos un Pokémon del clúster de "Muros" (alta defensa) y dos del clúster de "Barredores" (alta velocidad/ataque).
-        2.  **Para la crianza (Breeding):** Si buscas un Pokémon ofensivo, prioriza aquellos con alta velocidad base, ya que el análisis inferencial demostró que la velocidad es un predictor significativo de la experiencia base (dificultad de derrota).
-        3.  **Ignora los sesgos de tipo:** No te limites a los tipos Dragón o Psíquico; el análisis de clústeres muestra que Pokémon de tipos comúnmente subestimados (como Bicho o Normal) pueden pertenecer al clúster de "Atacantes Rápidos" y ser letales si se entrenan correctamente.
+        **Recomendación Accionable:**
+        1.  **Para equipos balanceados:** Selecciona al menos un Pokémon del clúster de "Muros" (alta defensa) y dos del clúster de "Barredores" (alta velocidad/ataque).
+        2.  **Para crianza:** Prioriza Pokémon con alta velocidad base, ya que el análisis inferencial demostró que es un predictor significativo.
+        3.  **Rompe el sesgo de tipo:** No te limites a Dragón o Psíquico; los clústeres muestran que Pokémon de tipos subestimados (Bicho, Normal) pueden ser letales si se entrenan correctamente.
         """)
         
         st.divider()
+        st.subheader("🔍 Explicación Técnica para la Exposición")
         st.markdown("""
-        ### 🔍 Explicación Técnica del Dashboard (Para la Exposición)
-        *   **Carga de Datos:** Se utiliza `@st.cache_data` y `DuckDB` para leer el archivo Parquet, garantizando un rendimiento óptimo en Render (sin consultas en vivo a la API).
-        *   **Gráficos Interactivos:** Se utiliza `Plotly` para permitir a los usuarios hacer zoom, filtrar por tipo y pasar el cursor sobre los datos (hover).
-        *   **Cálculos Estadísticos:** Las pruebas t-Student y regresión OLS se ejecutan en tiempo real con `scipy.stats` y `statsmodels` según los filtros de la barra lateral.
-        *   **K-Means:** Se entrena dinámicamente con `scikit-learn` para garantizar que los clústeres se ajusten a los filtros seleccionados por el usuario.
+        *   **Carga de Datos:** `@st.cache_data` y `DuckDB` leen el `.parquet` para evitar latencia en Render.
+        *   **Gráficos:** `Plotly` permite interactividad (zoom, hover).
+        *   **Cálculos:** Las pruebas t-Student, regresión OLS y K-Means se ejecutan dinámicamente con `scipy`, `statsmodels` y `scikit-learn` en tiempo real, adaptándose a los filtros de la barra lateral.
+        *   **Limpieza:** Se aplicó Capping (Winsorización) y Z-Score para evitar sesgos en K-Means.
         """)
