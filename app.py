@@ -103,25 +103,52 @@ if df is not None:
         q1 = df_filtrado['exp_base'].quantile(0.25)
         q3 = df_filtrado['exp_base'].quantile(0.75)
         iqr = q3 - q1
+        
+        # Cálculo de ambos límites (Regla de Tukey completa)
+        limite_inf = q1 - (1.5 * iqr)
         limite_sup = q3 + (1.5 * iqr)
         
         col_a, col_b = st.columns(2)
         with col_a:
-            st.subheader("Medidas de Tendencia Central (exp_base)")
+            st.subheader("Medidas de Tendencia Central y Dispersión")
             st.write(f"**Media:** {media:.2f}")
             st.write(f"**Mediana:** {mediana:.2f}")
-            st.write(f"**Q1:** {q1:.2f} | **Q3:** {q3:.2f} | **IQR:** {iqr:.2f}")
-            st.caption("**Análisis (U2):** La Media es superior a la Mediana debido a la presencia de Pokémon legendarios (picos de latencia/experiencia).")
+            st.write(f"**Desviación Estándar:** {df_filtrado['exp_base'].std():.2f}")
+            st.write(f"**Q1 (25%):** {q1:.2f} | **Q3 (75%):** {q3:.2f} | **IQR:** {iqr:.2f}")
+            st.caption("**Análisis:** La Media suele ser superior a la Mediana debido a la presencia de Pokémon con estadísticas extremas (como los legendarios).")
             
         with col_b:
             st.subheader("Detección de Anomalías (Regla de Tukey)")
-            st.write(f"**Límite Superior (Outliers):** {limite_sup:.2f}")
-            outliers = df_filtrado[df_filtrado['exp_base'] > limite_sup]
-            st.write(f"**Total de Anomalías Detectadas:** {len(outliers)} Pokémon")
+            st.write(f"**Límite Inferior:** {limite_inf:.2f}")
+            st.write(f"**Límite Superior:** {limite_sup:.2f}")
             
-        # Gráfico de Boxplot y Histograma
-        fig_box = px.box(df_filtrado, y="exp_base", points="all", title="Diagrama de Caja y Bigotes - exp_base (Anomalías marcadas)", labels={'exp_base': 'Experiencia Base'})
-        st.plotly_chart(fig_box, use_container_width=True)
+            # Filtrar anomalías
+            outliers_altos = df_filtrado[df_filtrado['exp_base'] > limite_sup]
+            outliers_bajos = df_filtrado[df_filtrado['exp_base'] < limite_inf]
+            
+            st.write(f"**Anomalías Altas (Spikes):** {len(outliers_altos)} Pokémon")
+            st.write(f"**Anomalías Bajas (Valles):** {len(outliers_bajos)} Pokémon")
+            
+        st.divider()
+        
+        # Gráficos
+        col_c, col_d = st.columns(2)
+        with col_c:
+            fig_box = px.box(df_filtrado, y="exp_base", points="all", 
+                             title="Diagrama de Caja y Bigotes - exp_base (con Límites de Tukey)", 
+                             labels={'exp_base': 'Experiencia Base'})
+            # Añadir líneas de límites al gráfico para mayor claridad visual
+            fig_box.add_hline(y=limite_sup, line_dash="dash", line_color="red", annotation_text="Límite Superior")
+            fig_box.add_hline(y=limite_inf, line_dash="dash", line_color="blue", annotation_text="Límite Inferior")
+            st.plotly_chart(fig_box, use_container_width=True)
+            
+        with col_d:
+            fig_hist = px.histogram(df_filtrado, x="exp_base", nbins=50, 
+                                    title="Distribución de la Experiencia Base",
+                                    labels={'exp_base': 'Experiencia Base', 'count': 'Frecuencia'})
+            fig_hist.add_vline(x=limite_sup, line_dash="dash", line_color="red")
+            fig_hist.add_vline(x=limite_inf, line_dash="dash", line_color="blue")
+            st.plotly_chart(fig_hist, use_container_width=True)
 
     # ------------------------------------------
     # TAB 3: U3 - Limpieza, Imputación y Escalado
