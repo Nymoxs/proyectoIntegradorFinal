@@ -212,6 +212,15 @@ if df is not None:
             col_a.metric("Estadístico t", round(t_stat, 4))
             col_b.metric("Valor p", round(p_val, 4))
             
+            # --- INTERVALO DE CONFIANZA (Añadido para Rúbrica) ---
+            st.write("**Intervalo de Confianza al 95% para la diferencia de medias:**")
+            se = np.sqrt(grupo_doble.var()/len(grupo_doble) + grupo_simple.var()/len(grupo_simple))
+            diff_means = grupo_doble.mean() - grupo_simple.mean()
+            ci_lower = diff_means - 1.96 * se
+            ci_upper = diff_means + 1.96 * se
+            st.write(f"**IC 95%:** [{ci_lower:.2f}, {ci_upper:.2f}]")
+            st.caption("Si el intervalo no incluye el 0, la diferencia es estadísticamente significativa.")
+            
             fig_box_t = px.box(df_filtrado, x="doble_tipo", y="ataque", color="doble_tipo", title="Comparación de Ataque Base: Simple vs Doble Tipo")
             st.plotly_chart(fig_box_t, use_container_width=True)
             
@@ -221,8 +230,12 @@ if df is not None:
                 st.info(f"**Veredicto (p >= 0.05):** No se rechaza H0. No hay evidencia suficiente de que el doble tipo aumente el ataque.")
 
         st.divider()
-        # 2. REGRESIÓN LINEAL MÚLTIPLE (OLS)
-        st.subheader("2. Regresión Lineal Múltiple (Predicción de exp_base)")
+        # 2. REGRESIÓN LINEAL MÚLTIPLE (OLS) Y PEARSON
+        st.subheader("2. Regresión Lineal Múltiple y Correlación de Pearson")
+        
+        # --- CORRELACIÓN DE PEARSON EXPLÍCITA (Añadido para Rúbrica) ---
+        r_pearson, p_pearson = stats.pearsonr(df_filtrado['ataque'], df_filtrado['exp_base'])
+        st.write(f"**Coeficiente de Correlación de Pearson (Ataque vs exp_base):** r = {r_pearson:.3f} (p-valor: {p_pearson:.3f})")
         
         X = df_filtrado[['ataque', 'defensa', 'velocidad']].dropna()
         y = df_filtrado.loc[X.index, 'exp_base']
@@ -322,4 +335,5 @@ if df is not None:
         *   **Gráficos:** `Plotly` permite interactividad (zoom, hover).
         *   **Cálculos:** Las pruebas t-Student, regresión OLS y K-Means se ejecutan dinámicamente con `scipy`, `statsmodels` y `scikit-learn` en tiempo real, adaptándose a los filtros de la barra lateral.
         *   **Limpieza:** Se aplicó Capping (Winsorización) y Z-Score para evitar sesgos en K-Means.
+        *   **Inferencia:** Se calculó el IC al 95% y el coeficiente de Pearson para validar la significancia estadística.
         """)
